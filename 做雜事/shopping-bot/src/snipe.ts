@@ -1,0 +1,87 @@
+import { chromium, type Page } from "playwright";
+import { loadConfig, profilePath, waitUntil, fmt } from "./shared.js";
+
+/**
+ * 第二步:時間到自動加入購物車。
+ * - 提前打開商品頁
+ * - 倒數到 targetTime
+ * - 在 clickWindowMs 時間內,反覆嘗試點擊 buttonTexts 裡的按鈕
+ * - 點到後把瀏覽器留給你,『結帳請你自己手動完成』
+ */
+async function tryClick(page: Page, texts: string[]): Promise<string | null> {
+  for (const text of texts) {
+    const btn = page.getByRole("button", { name: new RegExp(text) }).first();
+    try {
+      if (await btn.isVisible({ timeout: 150 })) {
+        await btn.click({ timeout: 500, noWaitAfter: true });
+        return text;
+      }
+    } catch {
+      /* 換下一個文字 */
+    }
+    // 後備:不是 <button> 的可點元素
+    const any = page.getByText(new RegExp(text)).first();
+    try {
+      if (await any.isVisible({ timeout: 100 })) {
+        await any.click({ timeout: 500, noWaitAfter: true });
+        return text;
+      }
+    } catch {
+      /* 換下一個文字 */
+    }
+  }
+  return null;
+}
+
+async function main() {
+  const cfg = loadConfig();
+  const targetMs = new Date(cfg.targetTime).getTime();
+  if (Number.isNaN(targetMs)) throw new Error("config.json 的 targetTime 格式錯誤");
+
+  const ctx = await chromium.launchPersistentContext(profilePath(cfg), {
+    headless: false,
+    viewport: null,
+    args: ["--start-maximized"],
+  });
+  const page = ctx.pages()[0] ?? (await ctx.newPage());
+
+  console.log(`🎯 目標時間:${fmt(targetMs)}`);
+  console.log(`🛒 商品頁:${cfg.productUrl}`);
+
+  // 提前打開商品頁
+  const preOpenMs = targetMs - cfg.preOpenSeconds * 1000;
+  if (Date.now() < preOpenMs) {
+    console.log(`⏳ 等待中,將於 ${fmt(preOpenMs)} 先打開商品頁…`);
+    await waitUntil(preOpenMs);
+  }
+  await page.goto(cfg.productUrl, { waitUntil: "domcontentloaded" }).catch(() => {});
+  console.log("📄 商品頁已開啟,倒數中…(若出現驗證碼,請你手動處理)");
+
+  // 倒數到搶購時間
+  await waitUntil(targetMs);
+  console.log(`🔥 開搶!${fmt(Date.now())} 開始狂點…`);
+
+  const deadline = Date.now() + cfg.clickWindowMs;
+  let hit: string | null = null;
+  let rounds = 0;
+  while (Date.now() < deadline && !hit) {
+    rounds++;
+    hit = await tryClick(page, cfg.buttonTexts);
+    if (!hit) await page.waitForTimeout(120);
+  }
+
+  if (hit) {
+    console.log(`✅ 已點擊「${hit}」(嘗試 ${rounds} 次)。請到瀏覽器確認商品已加入,然後『自己手動結帳』。`);
+  } else {
+    console.log(`⚠️  ${cfg.clickWindowMs}ms 內沒點到按鈕(嘗試 ${rounds} 次)。可能售完、或按鈕文字不同。`);
+    console.log("    請手動接手,並回頭調整 config.json 的 buttonTexts。");
+  }
+
+  console.log("🖐  瀏覽器保持開啟,結帳請你自己完成。完成後關閉視窗即可。");
+  // 不關閉 context,把控制權交給使用者
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

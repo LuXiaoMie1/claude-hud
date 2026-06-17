@@ -1,0 +1,18 @@
+{
+  "name": "shopee-cart-sniper",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "蝦皮秒殺『時間到自動加入購物車』小工具(登入/結帳由人手動進行)",
+  "scripts": {
+    "login": "tsx src/login.ts",
+    "snipe": "tsx src/snipe.ts"
+  },
+  "dependencies": {
+    "playwright": "^1.48.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}
