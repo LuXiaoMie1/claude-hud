@@ -4,16 +4,19 @@
   "productUrl": "請貼上蝦皮 iPad 商品頁網址",
 
   "targetTime": "2026-06-18T12:00:00+08:00",
-  "_targetTime說明": "搶購開始時間(台灣時區 +08:00)。機器人會在這個時間點開始狂點按鈕。",
+  "_targetTime說明": "搶購開始時間(台灣時區 +08:00)。",
+
+  "autoClick": true,
+  "_autoClick說明": "true:時間到自動點「加入購物車/直接購買」按鈕,結帳由你自己走。設成 false 則只提醒不代點。",
 
   "preOpenSeconds": 60,
   "_preOpenSeconds說明": "提前幾秒先打開商品頁、準備就緒(預設提前 60 秒)。",
 
   "clickWindowMs": 8000,
-  "_clickWindowMs說明": "開搶後持續嘗試點擊的時間長度(毫秒),預設 8 秒。",
+  "_clickWindowMs說明": "(僅 autoClick=true 時用)開搶後持續嘗試點擊的時間長度(毫秒)。",
 
   "buttonTexts": ["瘋搶", "立即搶購", "加入購物車", "我要這個", "直接購買"],
-  "_buttonTexts說明": "依序嘗試點這些文字的按鈕,點到第一個可點的就停。可依實際頁面調整。",
+  "_buttonTexts說明": "(僅 autoClick=true 時用)依序嘗試點這些文字的按鈕。",
 
   "profileDir": ".browser-profile",
   "_profileDir說明": "瀏覽器設定檔資料夾,登入狀態存在這裡(已被 .gitignore 排除,不會上傳)。"

@@ -8,6 +8,7 @@ export const projectRoot = resolve(__dirname, "..");
 export interface Config {
   productUrl: string;
   targetTime: string;
+  autoClick: boolean;
   preOpenSeconds: number;
   clickWindowMs: number;
   buttonTexts: string[];
